@@ -1,43 +1,53 @@
-name: CI/CD
+name: CI & CD
 
 on:
   push:
-    branches: [main]
+    branches: [ "main" ]
   pull_request:
-    branches: [main]
+    branches: [ "main" ]
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  build-test:
+  ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout codi
+        uses: actions/checkout@v7
+
+      - name: Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+          node-version: "24"
+
+      - name: Instal·lar dependències
+        run: npm ci
+
+      - name: Executar tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Carregar artefacte per a Pages
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: "dist"
 
   deploy:
-    needs: build-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      name: production
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Configurar Pages
+        uses: actions/configure-pages@v6
+
+      - name: Desplegar a Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
